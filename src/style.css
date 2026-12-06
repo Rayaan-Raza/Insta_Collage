@@ -608,6 +608,14 @@ input[type='range']:focus-visible::-moz-range-thumb {
   margin-top: var(--u);
 }
 
+.actions.has-share {
+  grid-template-columns: 1fr 1fr 1.3fr;
+}
+
+.actions .btn {
+  padding: 0 var(--u);
+}
+
 .btn {
   position: relative;
   display: inline-flex;
@@ -627,6 +635,10 @@ input[type='range']:focus-visible::-moz-range-thumb {
   cursor: pointer;
   user-select: none;
   -webkit-user-select: none;
+}
+
+.btn[hidden] {
+  display: none;
 }
 
 .btn:active:not(:disabled) {
@@ -685,8 +697,20 @@ input[type='range']:focus-visible::-moz-range-thumb {
   text-align: center;
 }
 
+.viewer-text strong {
+  color: var(--bone);
+  font-weight: 600;
+}
+
+.viewer-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--u);
+  width: min(100%, 360px);
+}
+
 .viewer .btn {
-  min-width: 160px;
+  text-decoration: none;
 }
 
 /* ---------- Desktop: preview left, panel right ---------- */

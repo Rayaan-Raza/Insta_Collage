@@ -111,9 +111,10 @@
           <div class="step step-export">
             <h2><span class="num mono">03</span>Export</h2>
           </div>
-          <div class="actions">
+          <div class="actions" id="actions">
             <button type="button" class="btn" id="shuffle" disabled>Shuffle</button>
-            <button type="button" class="btn btn-primary" id="export" disabled>Save image</button>
+            <button type="button" class="btn" id="share" disabled hidden>Share</button>
+            <button type="button" class="btn btn-primary" id="save" disabled>Save</button>
           </div>
         </section>
       </aside>
@@ -121,8 +122,11 @@
 
     <div class="viewer" id="viewer" hidden role="dialog" aria-modal="true" aria-label="Your story">
       <img id="viewer-img" alt="Finished collage" />
-      <p class="viewer-text">Press and hold the image to save it to Photos.</p>
-      <button type="button" class="btn" id="viewer-close">Close</button>
+      <p class="viewer-text">Press and hold the image, then tap <strong>Save to Photos</strong>.</p>
+      <div class="viewer-actions">
+        <button type="button" class="btn" id="viewer-close">Close</button>
+        <a class="btn" id="viewer-download" download>Save to Files</a>
+      </div>
     </div>
 
     <script type="module" src="/src/main.ts"></script>
