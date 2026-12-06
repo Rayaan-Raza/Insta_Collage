@@ -27,6 +27,9 @@ const clearBtn = $<HTMLButtonElement>('clear');
 const flexIn = $<HTMLInputElement>('flex');
 const cropIn = $<HTMLInputElement>('crop');
 const flexOut = $<HTMLOutputElement>('flex-out');
+const rangeIn = $<HTMLInputElement>('range');
+const rangeOut = $<HTMLOutputElement>('range-out');
+const modeBtns = [...document.querySelectorAll<HTMLButtonElement>('.mode-btn')];
 const cropOut = $<HTMLOutputElement>('crop-out');
 const shuffleBtn = $<HTMLButtonElement>('shuffle');
 const exportBtn = $<HTMLButtonElement>('export');
@@ -40,6 +43,8 @@ const viewerImg = $<HTMLImageElement>('viewer-img');
 let photos: Photo[] = [];
 const selected = new Set<number>();
 let seed = 1;
+type Mode = 'even' | 'fill';
+let mode: Mode = 'even';
 let layout = new Map<number, Rect>(); // photo id -> rect (story px)
 let coverage = 0;
 let packing = false;
@@ -84,6 +89,8 @@ function requestPack() {
       height: STORY_H,
       flex: Number(flexIn.value) / 100,
       crop: Number(cropIn.value) / 100,
+      mode,
+      maxRatio: Number(rangeIn.value) / 10,
       seed,
       timeMs: PACK_TIME_MS,
     },
@@ -171,8 +178,9 @@ function updateReadout() {
     return;
   }
   const label = `${n} photo${n === 1 ? '' : 's'}`;
-  readout.textContent =
-    packing && frame.classList.contains('busy') ? `${label} · fitting…` : `${label} · ${(coverage * 100).toFixed(1)}% filled`;
+  // Round up to "100%" only when the black left is under a pixel row.
+  const pct = coverage >= 0.9995 ? '100' : (coverage * 100).toFixed(1);
+  readout.textContent = packing && frame.classList.contains('busy') ? `${label} · fitting…` : `${label} · ${pct}% filled`;
 }
 
 function updateButtons() {
@@ -296,9 +304,23 @@ window.addEventListener('drop', (e) => {
 function syncOutputs() {
   flexOut.textContent = `±${flexIn.value}%`;
   cropOut.textContent = `${cropIn.value}%`;
+  rangeOut.textContent = `${(Number(rangeIn.value) / 10).toFixed(1)}×`;
 }
 
-for (const input of [flexIn, cropIn]) {
+function setMode(next: Mode) {
+  mode = next;
+  for (const b of modeBtns) b.setAttribute('aria-pressed', String(b.dataset.mode === mode));
+  for (const el of document.querySelectorAll<HTMLElement>('[data-for-mode]')) el.hidden = el.dataset.forMode !== mode;
+  requestPack();
+}
+
+for (const b of modeBtns) {
+  b.addEventListener('click', () => {
+    if (b.dataset.mode !== mode) setMode(b.dataset.mode as Mode);
+  });
+}
+
+for (const input of [flexIn, cropIn, rangeIn]) {
   input.addEventListener('input', () => {
     syncOutputs();
     requestPackSoon();

@@ -29,23 +29,31 @@
     <main class="layout">
       <section class="stage" aria-label="Preview">
         <div class="frame-wrap">
-          <div class="frame" id="frame">
-            <canvas id="preview" aria-label="Collage preview"></canvas>
-            <div class="empty" id="empty">
-              <p class="empty-title">No photos yet</p>
-              <p class="empty-body">Pick up to 30. They stay on this device. Nothing is uploaded.</p>
-              <label class="btn btn-primary empty-add">
-                <input type="file" accept="image/*" multiple class="file" data-picker />
-                Add photos
-              </label>
+          <div class="frame-col">
+            <div class="frame" id="frame">
+              <canvas id="preview" aria-label="Collage preview"></canvas>
+              <div class="empty" id="empty">
+                <p class="empty-title">No photos yet</p>
+                <p class="empty-body">Pick up to 30. They stay on this device. Nothing is uploaded.</p>
+                <label class="btn btn-primary empty-add">
+                  <input type="file" accept="image/*" multiple class="file" data-picker />
+                  Add photos
+                </label>
+              </div>
+              <span class="mark tl" aria-hidden="true"></span>
+              <span class="mark tr" aria-hidden="true"></span>
+              <span class="mark bl" aria-hidden="true"></span>
+              <span class="mark br" aria-hidden="true"></span>
             </div>
-            <span class="mark tl" aria-hidden="true"></span>
-            <span class="mark tr" aria-hidden="true"></span>
-            <span class="mark bl" aria-hidden="true"></span>
-            <span class="mark br" aria-hidden="true"></span>
+            <div class="stage-foot">
+              <p class="readout mono" id="readout" aria-live="polite">0 photos</p>
+              <div class="mode" role="group" aria-label="Layout">
+                <button type="button" class="mode-btn" data-mode="even" aria-pressed="true">Even</button>
+                <button type="button" class="mode-btn" data-mode="fill" aria-pressed="false">Fill</button>
+              </div>
+            </div>
           </div>
         </div>
-        <p class="readout mono" id="readout" aria-live="polite">0 photos</p>
       </section>
 
       <aside class="panel">
@@ -73,18 +81,32 @@
           <div class="step step-fit">
             <h2 id="h-fit"><span class="num mono">02</span>Fit</h2>
           </div>
-          <div class="control">
+          <div class="control" data-for-mode="even">
             <label for="flex">Size flex</label>
             <input type="range" id="flex" min="0" max="15" step="1" value="8" aria-describedby="flex-help" />
             <output for="flex" id="flex-out" class="mono">±8%</output>
           </div>
-          <p class="help" id="flex-help">How much photo sizes may differ to fill more space.</p>
+          <p class="help" id="flex-help" data-for-mode="even">
+            Even: every photo about the same size, black behind. Flex lets sizes differ a little to fill more.
+          </p>
+          <div class="control" data-for-mode="fill" hidden>
+            <label for="range">Size range</label>
+            <input type="range" id="range" min="20" max="60" step="5" value="30" aria-describedby="range-help" />
+            <output for="range" id="range-out" class="mono">3.0×</output>
+          </div>
+          <p class="help" id="range-help" data-for-mode="fill" hidden>
+            Fill: photos grow and shrink to cover the whole story. Range is how much bigger the largest photo may be
+            than the smallest.
+          </p>
           <div class="control">
             <label for="crop">Crop</label>
             <input type="range" id="crop" min="0" max="15" step="1" value="0" aria-describedby="crop-help" />
             <output for="crop" id="crop-out" class="mono">0%</output>
           </div>
-          <p class="help" id="crop-help">How much of each photo's edge may be trimmed. 0 shows every photo whole.</p>
+          <p class="help" id="crop-help">
+            How much of each photo's edge may be trimmed. 0 shows every photo whole. In Fill, 1–3% closes the last
+            sliver of black.
+          </p>
 
           <div class="step step-export">
             <h2><span class="num mono">03</span>Export</h2>

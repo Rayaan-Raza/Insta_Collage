@@ -23,8 +23,8 @@
   --safe-l: env(safe-area-inset-left, 0px);
   --safe-r: env(safe-area-inset-right, 0px);
 
-  /* Vertical space the preview leaves for header, readout and dock (mobile). */
-  --chrome: 312px;
+  /* Vertical space the preview leaves for header, readout row and dock (mobile). */
+  --chrome: 340px;
 }
 
 *,
@@ -167,10 +167,14 @@ input {
   justify-content: center;
 }
 
+.frame-col {
+  width: min(100%, calc((100svh - var(--chrome)) * 9 / 16));
+  min-width: 200px;
+}
+
 .frame {
   position: relative;
-  width: min(100%, calc((100svh - var(--chrome)) * 9 / 16));
-  min-width: 180px;
+  width: 100%;
   aspect-ratio: 9 / 16;
   outline: 1px solid var(--bone-35);
   background: #000;
@@ -293,12 +297,55 @@ input {
   margin-bottom: var(--u);
 }
 
-.readout {
+.stage-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--u);
   margin-top: calc(var(--u) * 1.5);
+}
+
+.readout {
   font-size: 11px;
   text-transform: uppercase;
   color: var(--bone-70);
-  min-height: 16px;
+  min-width: 0;
+}
+
+/* Two-way switch: Even / Fill. */
+.mode {
+  display: flex;
+  flex-shrink: 0;
+  border: 1px solid var(--bone-35);
+  border-radius: var(--radius);
+}
+
+.mode-btn {
+  min-width: 56px;
+  min-height: var(--tap);
+  padding: 0 calc(var(--u) * 1.5);
+  border: 0;
+  background: transparent;
+  color: var(--bone-70);
+  font-size: 12px;
+  font-weight: 700;
+  font-stretch: 75%;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+}
+
+.mode-btn + .mode-btn {
+  border-left: 1px solid var(--bone-35);
+}
+
+.mode-btn[aria-pressed='true'] {
+  background: var(--bone);
+  color: var(--ink);
+}
+
+[data-for-mode][hidden] {
+  display: none !important;
 }
 
 /* ---------- Steps ---------- */
@@ -646,7 +693,7 @@ input[type='range']:focus-visible::-moz-range-thumb {
 
 @media (min-width: 900px) {
   :root {
-    --chrome: 150px;
+    --chrome: 176px;
   }
 
   .layout {
