@@ -14,6 +14,13 @@ export interface PackOptions {
   flex: number;
   /** Crop 0..0.15: each photo's aspect may be trimmed by up to this fraction of one side. */
   crop: number;
+  /**
+   * 'even' (default): equal-size photos, black fills what's left.
+   * 'fill': sizes may differ so the photos fill the whole canvas.
+   */
+  mode?: 'even' | 'fill';
+  /** Fill mode: largest allowed ratio between the biggest and smallest photo's side (√area). */
+  maxRatio?: number;
   /** Seed for the randomised search; a new seed gives a different layout. */
   seed: number;
   /** Annealing work budget (iterations per restart). */

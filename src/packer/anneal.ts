@@ -1,4 +1,5 @@
 import { makeRng, randInt, shuffled } from './rng';
+import { Schedule } from './schedule';
 import { evaluate, ranks, type SeqPair } from './sequencePair';
 
 export interface AnnealOptions {
@@ -47,6 +48,7 @@ export function anneal(aspects: number[], W: number, H: number, opt: AnnealOptio
 
   const score = (sp: SeqPair) => evaluate(sp, uw, uh, W, H, ranks(sp.pos), x, y);
 
+  const clock = new Schedule(opt.restarts, opt.iterations, opt.deadline);
   for (let r = 0; r < opt.restarts; r++) {
     const cur: SeqPair = { pos: shuffled(ids, rng), neg: shuffled(ids, rng) };
     let curScore = score(cur);
@@ -55,9 +57,11 @@ export function anneal(aspects: number[], W: number, H: number, opt: AnnealOptio
 
     const T0 = 0.08;
     const T1 = 0.0005;
+    clock.startRestart(r);
     for (let it = 0; it < opt.iterations; it++) {
-      if ((it & 1023) === 0 && opt.deadline && performance.now() > opt.deadline) break;
-      const T = T0 * Math.pow(T1 / T0, it / opt.iterations);
+      const progress = clock.progress(it);
+      if (progress >= 1) break;
+      const T = T0 * Math.pow(T1 / T0, progress);
       const move = randInt(rng, 4);
       const i = randInt(rng, n);
       let j = randInt(rng, n - 1);
@@ -67,7 +71,7 @@ export function anneal(aspects: number[], W: number, H: number, opt: AnnealOptio
       const d = Math.log(s) - Math.log(curScore);
       if (d >= 0 || rng() < Math.exp(d / T)) {
         curScore = s;
-        if (d > 1e-9 || it > opt.iterations * 0.7) offer(cur, s);
+        if (d > 1e-9 || progress > 0.7) offer(cur, s);
       } else {
         undo();
       }

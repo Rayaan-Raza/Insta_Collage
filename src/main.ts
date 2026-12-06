@@ -27,9 +27,15 @@ const clearBtn = $<HTMLButtonElement>('clear');
 const flexIn = $<HTMLInputElement>('flex');
 const cropIn = $<HTMLInputElement>('crop');
 const flexOut = $<HTMLOutputElement>('flex-out');
+const rangeIn = $<HTMLInputElement>('range');
+const rangeOut = $<HTMLOutputElement>('range-out');
+const modeBtns = [...document.querySelectorAll<HTMLButtonElement>('.mode-btn')];
 const cropOut = $<HTMLOutputElement>('crop-out');
 const shuffleBtn = $<HTMLButtonElement>('shuffle');
-const exportBtn = $<HTMLButtonElement>('export');
+const saveBtn = $<HTMLButtonElement>('save');
+const shareBtn = $<HTMLButtonElement>('share');
+const actions = $('actions');
+const viewerDownload = $<HTMLAnchorElement>('viewer-download');
 const notice = $('notice');
 const noticeText = $('notice-text');
 const viewer = $('viewer');
@@ -40,9 +46,12 @@ const viewerImg = $<HTMLImageElement>('viewer-img');
 let photos: Photo[] = [];
 const selected = new Set<number>();
 let seed = 1;
+type Mode = 'even' | 'fill';
+let mode: Mode = 'even';
 let layout = new Map<number, Rect>(); // photo id -> rect (story px)
 let coverage = 0;
 let packing = false;
+let exporting = false;
 
 // ---------- Packing (worker) ----------
 
@@ -84,6 +93,8 @@ function requestPack() {
       height: STORY_H,
       flex: Number(flexIn.value) / 100,
       crop: Number(cropIn.value) / 100,
+      mode,
+      maxRatio: Number(rangeIn.value) / 10,
       seed,
       timeMs: PACK_TIME_MS,
     },
@@ -171,14 +182,15 @@ function updateReadout() {
     return;
   }
   const label = `${n} photo${n === 1 ? '' : 's'}`;
-  readout.textContent =
-    packing && frame.classList.contains('busy') ? `${label} · fitting…` : `${label} · ${(coverage * 100).toFixed(1)}% filled`;
+  // Round up to "100%" only when the black left is under a pixel row.
+  const pct = coverage >= 0.9995 ? '100' : (coverage * 100).toFixed(1);
+  readout.textContent = packing && frame.classList.contains('busy') ? `${label} · fitting…` : `${label} · ${pct}% filled`;
 }
 
 function updateButtons() {
   const has = photos.length > 0;
   shuffleBtn.disabled = !has || photos.length < 2;
-  exportBtn.disabled = !has || packing;
+  saveBtn.disabled = shareBtn.disabled = !has || packing || exporting;
   empty.hidden = has;
   clearBtn.hidden = !has;
   removeBtn.hidden = selected.size === 0;
@@ -296,9 +308,23 @@ window.addEventListener('drop', (e) => {
 function syncOutputs() {
   flexOut.textContent = `±${flexIn.value}%`;
   cropOut.textContent = `${cropIn.value}%`;
+  rangeOut.textContent = `${(Number(rangeIn.value) / 10).toFixed(1)}×`;
 }
 
-for (const input of [flexIn, cropIn]) {
+function setMode(next: Mode) {
+  mode = next;
+  for (const b of modeBtns) b.setAttribute('aria-pressed', String(b.dataset.mode === mode));
+  for (const el of document.querySelectorAll<HTMLElement>('[data-for-mode]')) el.hidden = el.dataset.forMode !== mode;
+  requestPack();
+}
+
+for (const b of modeBtns) {
+  b.addEventListener('click', () => {
+    if (b.dataset.mode !== mode) setMode(b.dataset.mode as Mode);
+  });
+}
+
+for (const input of [flexIn, cropIn, rangeIn]) {
   input.addEventListener('input', () => {
     syncOutputs();
     requestPackSoon();
@@ -320,58 +346,82 @@ const canShareFiles = (() => {
     return false;
   }
 })();
-const isTouch = window.matchMedia('(pointer: coarse)').matches;
+/**
+ * iPhone/iPad: a plain download lands in the Files app, not Photos. The way
+ * into Photos is long-press → "Save to Photos" on the image, so Save opens a
+ * viewer for that (with a Files download as the second option).
+ * Everywhere else Save downloads the JPEG directly (on Android it appears in
+ * the gallery under Downloads).
+ */
+const isIOS =
+  /iP(hone|od|ad)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
-exportBtn.textContent = canShareFiles ? 'Share' : 'Save image';
+shareBtn.hidden = !canShareFiles;
+actions.classList.toggle('has-share', canShareFiles);
 
 let viewerUrl = '';
 
-exportBtn.addEventListener('click', async () => {
+function storyName(): string {
+  const d = new Date();
+  const pad = (v: number) => String(v).padStart(2, '0');
+  return `story-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}.jpg`;
+}
+
+/** Render the story, run `use` with it, and keep the buttons locked meanwhile. */
+async function withStory(use: (blob: Blob, name: string) => Promise<void> | void) {
   if (!photos.length) return;
-  exportBtn.disabled = true;
+  exporting = true;
+  updateButtons();
   try {
-    const blob = await exportJpeg(placedFrom(layout));
-    const d = new Date();
-    const pad = (v: number) => String(v).padStart(2, '0');
-    const name = `story-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}.jpg`;
-    const file = new File([blob], name, { type: 'image/jpeg' });
-
-    if (canShareFiles) {
-      try {
-        await navigator.share({ files: [file] });
-        return;
-      } catch (err) {
-        if ((err as DOMException).name === 'AbortError') return; // user closed the share sheet
-        // Otherwise fall through to saving.
-      }
+    await use(await exportJpeg(placedFrom(layout)), storyName());
+  } catch (err) {
+    if ((err as DOMException).name !== 'AbortError') {
+      showNotice(`Couldn't save the image: ${(err as Error).message}`);
     }
+  } finally {
+    exporting = false;
+    updateButtons();
+  }
+}
 
-    if (isTouch) {
+function download(blob: Blob, name: string) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+}
+
+saveBtn.addEventListener('click', () =>
+  withStory((blob, name) => {
+    if (isIOS) {
       URL.revokeObjectURL(viewerUrl);
       viewerUrl = URL.createObjectURL(blob);
       viewerImg.src = viewerUrl;
+      viewerDownload.href = viewerUrl;
+      viewerDownload.download = name;
       viewer.hidden = false;
       $('viewer-close').focus();
-    } else {
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = name;
-      document.body.append(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 10000);
+      return;
     }
-  } catch (err) {
-    showNotice(`Couldn't make the image: ${(err as Error).message}`);
-  } finally {
-    updateButtons();
-  }
-});
+    download(blob, name);
+    showNotice(`Saved ${name} to your Downloads.`);
+  }),
+);
+
+shareBtn.addEventListener('click', () =>
+  withStory(async (blob, name) => {
+    // Rejects with AbortError when the share sheet is closed; withStory ignores that.
+    await navigator.share({ files: [new File([blob], name, { type: 'image/jpeg' })] });
+  }),
+);
 
 $('viewer-close').addEventListener('click', () => {
   viewer.hidden = true;
-  exportBtn.focus();
+  saveBtn.focus();
 });
 
 // ---------- Start ----------

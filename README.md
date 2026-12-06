@@ -6,6 +6,7 @@ Pack many photos (10, 12, up to 30) into one **9:16 Instagram Story (1080 × 192
 - **Equal size.** Every photo gets the same area. The **Size flex** slider (0–15%) lets sizes differ a little so they fill more of the canvas.
 - **Crop** slider (0–15%, default 0): how much of each photo's edge may be trimmed to help the fit. At 0 every photo shows in full.
 - **No gaps** between photos. Leftover space is **black**.
+- **Fill mode** (switch under the preview): photos grow and shrink so they cover the whole story with no black at all. The **Size range** slider (2×–6×) caps how much bigger the largest photo may be than the smallest.
 - Everything runs in the browser. Photos never leave the device.
 - Mobile-first: on a phone, **Share** sends the JPEG straight to the share sheet (Instagram → Story). It can be added to the home screen.
 
@@ -19,6 +20,10 @@ Pack many photos (10, 12, up to 30) into one **9:16 Instagram Story (1080 × 192
 4. The best layout is centred on the canvas.
 
 Typical fill for 12 mixed photos: about 87% with equal sizes, 91–97% with flex/crop.
+
+**Fill mode** (`fill.ts`) uses a *slicing tree* instead: each split puts two groups side by side (same height, aspects add) or stacks them (same width, inverse aspects add). Photos therefore tile the tree's box exactly. Simulated annealing over the tree, stored as a Polish expression, searches for a box shaped as close to 9:16 as possible while keeping the size range under the limit. Scaling every photo's aspect by one factor k scales the whole box by k, so a uniform crop of 1–3% makes the fill exact. With 10–30 photos it typically covers 99.7–100% even at 0% crop.
+
+Both annealers schedule their cooling against the time budget (`schedule.ts`), so slow phones still finish each run.
 
 ## Develop
 

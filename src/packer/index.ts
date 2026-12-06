@@ -1,4 +1,5 @@
 import { anneal } from './anneal';
+import { packFill } from './fill';
 import { solveLayout } from './lp';
 import { evaluate, layoutRelations, ranks, seqPairRelations } from './sequencePair';
 import { equalAreaMaxRects } from './stage1';
@@ -21,6 +22,20 @@ export function pack(aspects: number[], opt: PackOptions): PackResult {
   if (n === 0) return { rects: [], coverage: 0 };
 
   const deadline = opt.timeMs ? performance.now() + opt.timeMs : undefined;
+
+  if (opt.mode === 'fill') {
+    return packFill(aspects, {
+      width: W,
+      height: H,
+      crop: clamp(opt.crop, 0, 0.5),
+      maxRatio: Math.max(1, opt.maxRatio ?? 3),
+      seed: opt.seed,
+      iterations: opt.iterations,
+      restarts: opt.restarts,
+      deadline,
+    });
+  }
+
   const flex = clamp(opt.flex, 0, 0.5);
   const crop = clamp(opt.crop, 0, 0.5);
   const useLP = flex > 1e-6 || crop > 1e-6;

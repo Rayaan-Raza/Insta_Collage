@@ -110,6 +110,46 @@ describe('pack', () => {
     expect(mean).toBeGreaterThan(0.55);
   });
 
+  describe('fill mode', () => {
+    const sizeRatio = (rects: Rect[]) => {
+      const s = rects.map((r) => Math.sqrt(r.w * r.h));
+      return Math.max(...s) / Math.min(...s);
+    };
+
+    it('gives valid, gap-free tilings for 1–30 photos', () => {
+      for (const n of [1, 2, 5, 9, 12, 20, 30]) {
+        const aspects = randomAspects(n, 500 + n);
+        for (const crop of [0, 0.03]) {
+          const res = pack(aspects, { width: W, height: H, flex: 0, crop, seed: n, mode: 'fill', maxRatio: 3, iterations: 6000, restarts: 2 });
+          // Size check is the flex band at its loosest; fill mode is bounded by maxRatio below.
+          checkLayout(res.rects, aspects, 0.99, crop);
+        }
+      }
+    });
+
+    it('fills a 12-photo story completely within the size range', () => {
+      for (let s = 0; s < 3; s++) {
+        const aspects = randomAspects(12, 2000 + s);
+        const res = pack(aspects, { width: W, height: H, flex: 0, crop: 0, seed: s, mode: 'fill', maxRatio: 3 });
+        expect(res.coverage).toBeGreaterThan(0.99);
+        expect(sizeRatio(res.rects)).toBeLessThanOrEqual(3 + 1e-6);
+      }
+    });
+
+    it('fills exactly with a little crop', () => {
+      const aspects = randomAspects(12, 31);
+      const res = pack(aspects, { width: W, height: H, flex: 0, crop: 0.03, seed: 2, mode: 'fill', maxRatio: 3 });
+      expect(res.coverage).toBeGreaterThan(0.9999);
+    });
+
+    it('respects a tight size range', () => {
+      const aspects = randomAspects(20, 99);
+      const res = pack(aspects, { width: W, height: H, flex: 0, crop: 0, seed: 4, mode: 'fill', maxRatio: 2 });
+      expect(sizeRatio(res.rects)).toBeLessThanOrEqual(2 + 1e-6);
+      expect(res.coverage).toBeGreaterThan(0.95);
+    });
+  });
+
   it('flex and crop never make coverage worse', () => {
     const aspects = randomAspects(12, 77);
     const base = pack(aspects, { width: W, height: H, flex: 0, crop: 0, seed: 9 }).coverage;
