@@ -1,6 +1,12 @@
 # Story Packer
 
-Pack many photos (10, 12, up to 30) into one **9:16 Instagram Story (1080 × 1920)**, without Instagram's fixed grids.
+Pack many photos (10, 12, up to 30) into one Instagram image, without Instagram's fixed grids. Pick the format in the header:
+
+| Format | Ratio | Size |
+| --- | --- | --- |
+| Story | 9:16 | 1080 × 1920 |
+| Post | 4:5 | 1080 × 1350 (the tallest a feed post can be) |
+| Square | 1:1 | 1080 × 1080 |
 
 - **No rotation.** Every photo keeps its orientation (EXIF is respected, so phone portraits stay portrait).
 - **Equal size.** Every photo gets the same area. The **Size flex** slider (0–15%) lets sizes differ a little so they fill more of the canvas.

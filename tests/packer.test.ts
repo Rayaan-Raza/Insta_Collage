@@ -14,7 +14,7 @@ function randomAspects(n: number, seed: number): number[] {
 
 const TOL = 1e-4;
 
-function checkLayout(rects: Rect[], aspects: number[], flex: number, crop: number) {
+function checkLayout(rects: Rect[], aspects: number[], flex: number, crop: number, W = 1080, H = 1920) {
   expect(rects).toHaveLength(aspects.length);
   for (const r of rects) {
     expect(r.w).toBeGreaterThan(0);
@@ -155,5 +155,31 @@ describe('pack', () => {
     const base = pack(aspects, { width: W, height: H, flex: 0, crop: 0, seed: 9 }).coverage;
     const loose = pack(aspects, { width: W, height: H, flex: 0.15, crop: 0.15, seed: 9 }).coverage;
     expect(loose).toBeGreaterThanOrEqual(base - 1e-6);
+  });
+
+  describe('post and square formats', () => {
+    const FORMATS = [
+      ['post 4:5', 1080, 1350],
+      ['square 1:1', 1080, 1080],
+    ] as const;
+
+    for (const [name, fw, fh] of FORMATS) {
+      it(`even mode gives valid layouts on ${name}`, () => {
+        for (const n of [1, 4, 9, 15]) {
+          const aspects = randomAspects(n, 300 + n);
+          const res = pack(aspects, { width: fw, height: fh, flex: 0.08, crop: 0, seed: n, iterations: 4000, restarts: 2 });
+          checkLayout(res.rects, aspects, 0.08, 0, fw, fh);
+          // One tall photo on a wide canvas can't cover much; judge coverage from 4 photos up.
+          if (n >= 4) expect(res.coverage).toBeGreaterThan(0.5);
+        }
+      });
+
+      it(`fill mode covers a 12-photo ${name}`, () => {
+        const aspects = randomAspects(12, 700);
+        const res = pack(aspects, { width: fw, height: fh, flex: 0, crop: 0, seed: 3, mode: 'fill', maxRatio: 3 });
+        checkLayout(res.rects, aspects, 0.99, 0, fw, fh);
+        expect(res.coverage).toBeGreaterThan(0.99);
+      });
+    }
   });
 });

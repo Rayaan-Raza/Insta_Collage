@@ -4,7 +4,7 @@ import './style.css';
 
 import { loadPhoto, releasePhoto, type Photo } from './images';
 import type { Rect } from './packer';
-import { drawCollage, exportJpeg, STORY_H, STORY_W, type Placed } from './render';
+import { drawCollage, exportJpeg, FORMATS, type FormatId, type Placed } from './render';
 import type { PackRequest, PackResponse } from './worker';
 
 const MAX_PHOTOS = 30;
@@ -30,6 +30,8 @@ const flexOut = $<HTMLOutputElement>('flex-out');
 const rangeIn = $<HTMLInputElement>('range');
 const rangeOut = $<HTMLOutputElement>('range-out');
 const modeBtns = [...document.querySelectorAll<HTMLButtonElement>('.mode-btn')];
+const formatBtns = [...document.querySelectorAll<HTMLButtonElement>('.format-btn')];
+const specLine = $('spec-line');
 const cropOut = $<HTMLOutputElement>('crop-out');
 const shuffleBtn = $<HTMLButtonElement>('shuffle');
 const saveBtn = $<HTMLButtonElement>('save');
@@ -48,7 +50,9 @@ const selected = new Set<number>();
 let seed = 1;
 type Mode = 'even' | 'fill';
 let mode: Mode = 'even';
-let layout = new Map<number, Rect>(); // photo id -> rect (story px)
+let format: FormatId = 'story';
+const size = () => FORMATS[format];
+let layout = new Map<number, Rect>(); // photo id -> rect (output px of the current format)
 let coverage = 0;
 let packing = false;
 let exporting = false;
@@ -89,8 +93,8 @@ function requestPack() {
     id: ++requestId,
     aspects: photos.map((p) => p.aspect),
     options: {
-      width: STORY_W,
-      height: STORY_H,
+      width: size().width,
+      height: size().height,
       flex: Number(flexIn.value) / 100,
       crop: Number(cropIn.value) / 100,
       mode,
@@ -129,7 +133,7 @@ function placedFrom(map: Map<number, Rect>): Placed[] {
 function sizeCanvas() {
   const dpr = Math.min(window.devicePixelRatio || 1, 3);
   const w = Math.round(frame.clientWidth * dpr);
-  const h = Math.round((w * STORY_H) / STORY_W);
+  const h = Math.round((w * size().height) / size().width);
   if (canvas.width !== w || canvas.height !== h) {
     canvas.width = w;
     canvas.height = h;
@@ -138,7 +142,7 @@ function sizeCanvas() {
 
 function draw(map: Map<number, Rect>) {
   sizeCanvas();
-  drawCollage(ctx, placedFrom(map), canvas.width / STORY_W);
+  drawCollage(ctx, placedFrom(map), size(), canvas.width / size().width);
 }
 
 let tweenFrame = 0;
@@ -311,6 +315,27 @@ function syncOutputs() {
   rangeOut.textContent = `${(Number(rangeIn.value) / 10).toFixed(1)}×`;
 }
 
+/** Switch output size: resize the preview frame and pack again for the new shape. */
+function setFormat(next: FormatId) {
+  format = next;
+  const f = size();
+  for (const b of formatBtns) b.setAttribute('aria-pressed', String(b.dataset.format === format));
+  document.documentElement.style.setProperty('--out-w', String(f.width));
+  document.documentElement.style.setProperty('--out-h', String(f.height));
+  specLine.textContent = `${f.ratio} · ${f.width} × ${f.height}`;
+  // Old rects belong to the old canvas shape; don't tween from them.
+  cancelAnimationFrame(tweenFrame);
+  layout = new Map();
+  draw(layout);
+  requestPack();
+}
+
+for (const b of formatBtns) {
+  b.addEventListener('click', () => {
+    if (b.dataset.format !== format) setFormat(b.dataset.format as FormatId);
+  });
+}
+
 function setMode(next: Mode) {
   mode = next;
   for (const b of modeBtns) b.setAttribute('aria-pressed', String(b.dataset.mode === mode));
@@ -361,10 +386,10 @@ actions.classList.toggle('has-share', canShareFiles);
 
 let viewerUrl = '';
 
-function storyName(): string {
+function fileName(): string {
   const d = new Date();
   const pad = (v: number) => String(v).padStart(2, '0');
-  return `story-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}.jpg`;
+  return `${format}-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}.jpg`;
 }
 
 /** Render the story, run `use` with it, and keep the buttons locked meanwhile. */
@@ -373,7 +398,7 @@ async function withStory(use: (blob: Blob, name: string) => Promise<void> | void
   exporting = true;
   updateButtons();
   try {
-    await use(await exportJpeg(placedFrom(layout)), storyName());
+    await use(await exportJpeg(placedFrom(layout), size()), fileName());
   } catch (err) {
     if ((err as DOMException).name !== 'AbortError') {
       showNotice(`Couldn't save the image: ${(err as Error).message}`);

@@ -1,7 +1,7 @@
 {
   "name": "Story Packer",
   "short_name": "Story Packer",
-  "description": "Pack many photos into one 9:16 story. No rotation, equal sizes, black behind.",
+  "description": "Pack many photos into one Instagram story, post or square. No rotation, no gaps.",
   "start_url": "/",
   "display": "standalone",
   "orientation": "portrait",

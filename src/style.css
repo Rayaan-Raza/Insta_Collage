@@ -24,7 +24,11 @@
   --safe-r: env(safe-area-inset-right, 0px);
 
   /* Vertical space the preview leaves for header, readout row and dock (mobile). */
-  --chrome: 340px;
+  --chrome: 352px;
+
+  /* Output size of the chosen format; main.ts updates these. */
+  --out-w: 1080;
+  --out-h: 1920;
 }
 
 *,
@@ -78,11 +82,11 @@ input {
 
 .masthead {
   display: flex;
-  align-items: baseline;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
-  gap: calc(var(--u) * 2);
-  padding: calc(var(--u) * 2 + var(--safe-t)) calc(var(--u) * 2 + var(--safe-r)) calc(var(--u) * 1.5)
-    calc(var(--u) * 2 + var(--safe-l));
+  gap: var(--u) calc(var(--u) * 2);
+  padding: calc(var(--u) + var(--safe-t)) calc(var(--u) * 2 + var(--safe-r)) var(--u) calc(var(--u) * 2 + var(--safe-l));
   border-bottom: var(--hair);
 }
 
@@ -95,10 +99,29 @@ input {
   line-height: 1;
 }
 
+.masthead-right {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 2);
+}
+
 .spec-line {
   font-size: 11px;
   color: var(--bone-70);
   white-space: nowrap;
+}
+
+/* On phones the switch itself says which format is on; the size line returns on wider screens. */
+@media (max-width: 599px) {
+  .spec-line {
+    display: none;
+  }
+}
+
+.format .seg-btn {
+  min-width: 44px;
+  padding: 0 var(--u);
+  font-size: 11px;
 }
 
 /* ---------- Notice (inverted block, used for errors and info) ---------- */
@@ -168,14 +191,14 @@ input {
 }
 
 .frame-col {
-  width: min(100%, calc((100svh - var(--chrome)) * 9 / 16));
+  width: min(100%, calc((100svh - var(--chrome)) * var(--out-w) / var(--out-h)));
   min-width: 200px;
 }
 
 .frame {
   position: relative;
   width: 100%;
-  aspect-ratio: 9 / 16;
+  aspect-ratio: var(--out-w) / var(--out-h);
   outline: 1px solid var(--bone-35);
   background: #000;
 }
@@ -312,15 +335,15 @@ input {
   min-width: 0;
 }
 
-/* Two-way switch: Even / Fill. */
-.mode {
+/* Segmented switches: Story / Post / Square and Even / Fill. */
+.seg {
   display: flex;
   flex-shrink: 0;
   border: 1px solid var(--bone-35);
   border-radius: var(--radius);
 }
 
-.mode-btn {
+.seg-btn {
   min-width: 56px;
   min-height: var(--tap);
   padding: 0 calc(var(--u) * 1.5);
@@ -335,11 +358,11 @@ input {
   cursor: pointer;
 }
 
-.mode-btn + .mode-btn {
+.seg-btn + .seg-btn {
   border-left: 1px solid var(--bone-35);
 }
 
-.mode-btn[aria-pressed='true'] {
+.seg-btn[aria-pressed='true'] {
   background: var(--bone);
   color: var(--ink);
 }

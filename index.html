@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#111111" />
     <meta name="color-scheme" content="dark" />
-    <meta name="description" content="Pack many photos into one 9:16 story. No rotation, equal sizes, black behind." />
+    <meta name="description" content="Pack many photos into one Instagram story, post or square. No rotation, no gaps." />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black" />
@@ -18,7 +18,14 @@
   <body>
     <header class="masthead">
       <h1 class="wordmark">Story Packer</h1>
-      <p class="spec-line mono">9:16 · 1080 × 1920</p>
+      <div class="masthead-right">
+        <p class="spec-line mono" id="spec-line">9:16 · 1080 × 1920</p>
+        <div class="seg format" role="group" aria-label="Format">
+          <button type="button" class="seg-btn format-btn" data-format="story" aria-pressed="true">Story</button>
+          <button type="button" class="seg-btn format-btn" data-format="post" aria-pressed="false">Post</button>
+          <button type="button" class="seg-btn format-btn" data-format="square" aria-pressed="false">Square</button>
+        </div>
+      </div>
     </header>
 
     <div class="notice" id="notice" role="status" aria-live="polite" hidden>
@@ -47,9 +54,9 @@
             </div>
             <div class="stage-foot">
               <p class="readout mono" id="readout" aria-live="polite">0 photos</p>
-              <div class="mode" role="group" aria-label="Layout">
-                <button type="button" class="mode-btn" data-mode="even" aria-pressed="true">Even</button>
-                <button type="button" class="mode-btn" data-mode="fill" aria-pressed="false">Fill</button>
+              <div class="seg mode" role="group" aria-label="Layout">
+                <button type="button" class="seg-btn mode-btn" data-mode="even" aria-pressed="true">Even</button>
+                <button type="button" class="seg-btn mode-btn" data-mode="fill" aria-pressed="false">Fill</button>
               </div>
             </div>
           </div>
